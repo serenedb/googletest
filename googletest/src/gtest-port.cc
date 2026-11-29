@@ -94,6 +94,10 @@
 #include "gtest/internal/gtest-string.h"
 #include "src/gtest-internal-inl.h"
 
+#ifdef GTEST_USES_RE2
+#include "re2/re2.h"
+#endif  // GTEST_USES_RE2
+
 namespace testing {
 namespace internal {
 
@@ -692,6 +696,31 @@ void ThreadLocalRegistry::OnThreadLocalDestroyed(
 }
 
 #endif  // GTEST_IS_THREADSAFE && GTEST_OS_WINDOWS
+
+#ifdef GTEST_USES_RE2
+
+class RE::Impl {
+ public:
+  explicit Impl(std::string_view regex) : regex(regex) {}
+
+  RE2 regex;
+};
+
+RE::RE(std::string_view regex) : impl_(std::make_unique<Impl>(regex)) {}
+
+RE::~RE() = default;
+
+const std::string& RE::pattern() const { return impl_->regex.pattern(); }
+
+bool RE::FullMatch(std::string_view str, const RE& re) {
+  return RE2::FullMatch(str, re.impl_->regex);
+}
+
+bool RE::PartialMatch(std::string_view str, const RE& re) {
+  return RE2::PartialMatch(str, re.impl_->regex);
+}
+
+#endif  // GTEST_USES_RE2
 
 #ifdef GTEST_USES_POSIX_RE
 

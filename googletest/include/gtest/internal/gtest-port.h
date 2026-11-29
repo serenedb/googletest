@@ -432,7 +432,6 @@ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
 #ifdef GTEST_HAS_ABSL
 // When using Abseil, RE2 is required.
 #include "absl/strings/string_view.h"
-#include "re2/re2.h"
 #define GTEST_USES_RE2 1
 #elif GTEST_HAS_POSIX_RE
 #include <regex.h>  // NOLINT
@@ -975,22 +974,20 @@ GTEST_API_ bool IsTrue(bool condition);
 // char*` constructors.
 class GTEST_API_ [[nodiscard]] RE {
  public:
-  RE(std::string_view regex) : regex_(regex) {}                  // NOLINT
+  RE(std::string_view regex);                                    // NOLINT
   RE(const char* regex) : RE(std::string_view(regex)) {}         // NOLINT
   RE(const std::string& regex) : RE(std::string_view(regex)) {}  // NOLINT
   RE(const RE& other) : RE(other.pattern()) {}
+  ~RE();
 
-  const std::string& pattern() const { return regex_.pattern(); }
+  const std::string& pattern() const;
 
-  static bool FullMatch(std::string_view str, const RE& re) {
-    return RE2::FullMatch(str, re.regex_);
-  }
-  static bool PartialMatch(std::string_view str, const RE& re) {
-    return RE2::PartialMatch(str, re.regex_);
-  }
+  static bool FullMatch(std::string_view str, const RE& re);
+  static bool PartialMatch(std::string_view str, const RE& re);
 
  private:
-  RE2 regex_;
+  class Impl;
+  std::unique_ptr<Impl> impl_;
 };
 
 #elif defined(GTEST_USES_POSIX_RE) || defined(GTEST_USES_STD_RE)
